@@ -6,7 +6,7 @@ import streamlit as st
 from groq import Groq
 from PIL import Image
 
-# Change this to a vision-capable model listed in your Groq console
+# Vision-capable model on Groq
 MODEL = "qwen/qwen3.8-27b"
 
 # ---------------- PAGE SETTINGS ----------------
@@ -77,6 +77,7 @@ Explain how the user can correct the problem.
 Mention precautions before making circuit changes.
 
 IMPORTANT RULES:
+- Be concise so the whole answer fits in about 600 words.
 - Do not claim a fault is confirmed without evidence.
 - Separate visible observations from assumptions.
 - Never invent component values or connections.
@@ -215,7 +216,7 @@ if st.button("🔍 Analyze Circuit", type="primary"):
                 model=MODEL,
                 messages=[{"role": "user", "content": content}],
                 temperature=0.2,
-                max_completion_tokens=1500
+                max_completion_tokens=900
             )
 
         answer = response.choices[0].message.content
@@ -235,7 +236,13 @@ if st.button("🔍 Analyze Circuit", type="primary"):
         )
 
     except Exception as e:
-        st.error(f"Something went wrong: {e}")
+        if "429" in str(e) or "rate_limit" in str(e):
+            st.error(
+                "Groq's free-tier limit was reached. "
+                "Please wait about a minute and try again."
+            )
+        else:
+            st.error(f"Something went wrong: {e}")
 
 # ---------------- RESULTS ----------------
 
@@ -271,7 +278,7 @@ for check in checks:
 st.divider()
 st.subheader("📚 Previous Analysis")
 
-for i, item in enumerate(reversed(st.session_state.history)):
+for item in reversed(st.session_state.history):
     with st.expander(f"{item['board']} - {item['problem']}"):
         st.write(item["result"])
 
